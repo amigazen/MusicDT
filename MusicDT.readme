@@ -1,0 +1,79 @@
+Short:        Structured music datatype suite 42.1
+Author:       toolkit@amigazen.com
+Uploader:     toolkit amigazen project (amigazen project)
+Type:         util/dtype
+Version:      42.1
+Architecture: m68k-amigaos >= 3.1.0
+Distribution: Aminet
+
+ Introduction
+
+ music.datatype teaches datatypes.library to recognise and play
+ structured music - timed performances with tracks, tempo, instruments,
+ transport and seeking - rather than the flat sampled audio that
+ sound.datatype already handles.  Once installed, any datatypes-aware
+ program (MultiView and the like) can open a score, show its title and
+ length, and play, pause, stop and seek it.
+
+ music.datatype is the root class.  Format support is added by small
+ leaf subclasses, so the same transport, control panel and instrument
+ model serve every supported file type:
+
+ - cmus.datatype  - IFF CMUS, the native interchange model
+ - smus.datatype  - IFF SMUS (Deluxe Music / Sonix scores)
+ - midi.datatype  - Standard MIDI Files (format 0 and 1)
+
+ Two companion classes complete the suite:
+
+ - instrument.datatype - the root class for playable voices: a sample
+   object plus the musical metadata (base note, ranges, envelope,
+   tuning, pan, MIDI mapping) needed to make a note sound.  It loads
+   standalone IFF FORM INST and CMUS-embedded instruments.
+ - pianoroll.gadget - a reusable BOOPSI gadget that draws a score as a
+   scrolling piano roll with a fixed playhead (the "Baton"); drag to
+   seek, click to toggle play/pause.  music.datatype embeds it as its
+   optional control panel.
+
+ How it works
+
+ The root owns the parts every format shares: transport state,
+ position, looping, the embedded piano-roll control panel,
+ end-of-stream signalling and the timing contract.  Each subclass only
+ has to load its format into the common struct MusicScore and emit
+ events or samples for a tick window; the root does the rest.
+
+ Output is chosen to match the host machine:
+
+ - realtime.library provides the primary conductor/player clock, with
+   lowlevel.library as a fallback timebase.
+ - camd.library carries MIDI output to external/synth units when a
+   channel is available.
+ - AHI (or Paula) plays sampled instruments, including software
+   "Ensemble" soundfonts when no CAMD channel is present.
+
+ Per-note rendering is kept out of BOOPSI: instruments are materialised
+ once and the player reads sample data directly, so the critical
+ playback loop never pays for a method call per note.
+
+ What it supports
+
+ - IFF CMUS load and write (native model, 960 ticks/whole note)
+ - IFF SMUS load
+ - Standard MIDI File (SMF) format 0 and 1 load
+ - Multi-track scores with per-track instruments
+ - Transport: play, pause, stop, seek, loop
+ - Embedded scrolling piano-roll view with drag-to-seek
+ - 8SVX / multi-octave / multi-sample instruments via instrument.datatype
+ - 16-bit to 8-bit and rate resampling for Paula/AHI playback
+ - CAMD MIDI output, with AHI/Paula soundfont fallback
+
+ Installation
+
+ Copy the classes and their DEVS descriptors:
+
+   Copy SYS/Classes/DataTypes/#?.datatype  SYS:Classes/Datatypes/
+   Copy SYS/Classes/Gadgets/pianoroll.gadget SYS:Classes/Gadgets/
+   Copy SYS/Devs/DataTypes/(CMUS|SMUS|Midi) DEVS:Datatypes/
+
+ History
+ 42.1 (25.5.2026) - first public release.
